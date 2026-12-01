@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penal Matemático - ¡Golazo de Conocimiento!</title>
+    <!-- Tailwind CSS para diseño responsivo y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js para efectos de sonido sintetizados sin archivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Fuente Google Fonts estilo deportivo/arcade -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            user-select: none;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        /* Contenedor del canvas responsivo */
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            aspect-ratio: 16 / 10;
+            margin: 0 auto;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 4px rgba(255, 255, 255, 0.1);
+            background-color: #16a34a;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Animaciones para los botones y carteles */
+        @keyframes pulse-scale {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .btn-sport {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-sport:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .goal-banner {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.5) translateY(20px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Efecto de brillo en barra de tiempo */
+        .timer-glow {
+            transition: width 0.1s linear, background-color 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 text-white">
+
+    <!-- ENCABEZADO / MARCADOR SUPERIOR -->
+    <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 backdrop-blur-md p-3 sm:p-4 rounded-2xl border border-slate-700 shadow-xl mb-3">
+        <div class="flex items-center gap-3">
+            <div class="bg-emerald-500 text-slate-950 p-2 rounded-xl font-bold text-xl sm:text-2xl shadow-inner">
+                ⚽
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-2xl font-bold tracking-wide text-emerald-400 leading-tight">PENAL MATEMÁTICO</h1>
+                <p class="text-xs text-slate-400 hidden sm:block">¡Apunta al arco con la respuesta correcta!</p>
+            </div>
+        </div>
+
+        <!-- Estadísticas en tiempo real -->
+        <div class="flex items-center gap-3 sm:gap-6">
+            <div class="text-center bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-700">
+                <span class="block text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">Goles</span>
+                <span id="score-display" class="text-lg sm:text-2xl font-bold text-yellow-400">0</span>
+            </div>
+            <div class="text-center bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-700">
+                <span class="block text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">Racha</span>
+                <span id="streak-display" class="text-lg sm:text-2xl font-bold text-orange-400">0 🔥</span>
+            </div>
+            <div class="text-center bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-700">
+                <span class="block text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">Vidas</span>
+                <span id="lives-display" class="text-lg sm:text-2xl font-bold text-rose-500">❤️❤️❤️</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL DEL JUEGO -->
+    <main class="w-full max-w-4xl flex-1 flex flex-col items-center justify-center relative">
+        
+        <!-- MARCADOR DE LA OPERACIÓN MATEMÁTICA -->
+        <div id="question-board" class="w-full max-w-xl bg-gradient-to-b from-slate-800 to-slate-900 border-2 border-emerald-500/50 rounded-2xl p-3 sm:p-4 mb-3 shadow-2xl text-center relative overflow-hidden">
+            <!-- Barra de tiempo -->
+            <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden mb-2">
+                <div id="time-bar" class="h-full bg-emerald-400 timer-glow" style="width: 100%;"></div>
+            </div>
+            <div class="flex items-center justify-between px-2">
+                <span id="level-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    Nivel 1: Calentamiento
+                </span>
+                <span class="text-xs text-slate-400">Haz clic en el arco o usa botones</span>
+            </div>
+            <div id="math-question" class="text-3xl sm:text-5xl font-bold text-white tracking-wider my-1 drop-shadow">
+                ¿Listo para patear?
+            </div>
+        </div>
+
+        <!-- CANVAS DEL ESTADIO Y PORTERÍA -->
+        <div id="game-container">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- MENSAJE FLOTANTE DE RESULTADO (GOL / ATAJADA) -->
+            <div id="feedback-overlay" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                <div id="feedback-text" class="goal-banner px-8 py-4 rounded-3xl text-4xl sm:text-6xl font-black uppercase tracking-wider shadow-2xl border-4 text-center">
+                    ¡GOOOOL!
+                </div>
+            </div>
+
+            <!-- PANTALLA DE INICIO / FIN DE JUEGO -->
+            <div id="menu-overlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-30">
+                <div class="text-6xl mb-3 animate-bounce">⚽🥅</div>
+                <h2 id="menu-title" class="text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-300 mb-2">
+                    TANDA DE PENALES
+                </h2>
+                <p id="menu-subtitle" class="text-slate-300 max-w-md text-sm sm:text-base mb-6">
+                    Resuelve el problema matemático y patea el balón hacia la esquina que tenga el resultado correcto antes de que se acabe el tiempo.
+                </p>
+
+                <!-- Selector de Dificultad -->
+                <div class="flex flex-wrap justify-center gap-2 mb-6">
+                    <button onclick="setDifficulty('easy')" id="diff-easy" class="diff-btn px-4 py-2 rounded-xl font-bold text-sm bg-emerald-600 text-white border-2 border-emerald-400">
+                        🟢 Fácil (Sumas/Restas)
+                    </button>
+                    <button onclick="setDifficulty('medium')" id="diff-medium" class="diff-btn px-4 py-2 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border-2 border-slate-600 hover:bg-slate-700">
+                        🟡 Medio (Tablas y Mixto)
+                    </button>
+                    <button onclick="setDifficulty('hard')" id="diff-hard" class="diff-btn px-4 py-2 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border-2 border-slate-600 hover:bg-slate-700">
+                        🔴 Pro (Combinadas)
+                    </button>
+                </div>
+
+                <button id="start-btn" onclick="startGame()" class="btn-sport bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 font-black text-xl sm:text-2xl px-10 py-4 rounded-2xl uppercase tracking-wider">
+                    ¡PATEAR AHORA!
+                </button>
+            </div>
+        </div>
+
+        <!-- BOTONERA DE RESPUESTAS EXTERNA (Ideal para móviles y accesibilidad) -->
+        <div id="controls-bar" class="w-full max-w-4xl grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 mt-4">
+            <button onclick="shootAtTarget(0)" id="opt-btn-0" disabled class="btn-sport bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border-2 border-slate-600 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center">
+                <span class="text-[10px] sm:text-xs text-emerald-400 font-semibold uppercase">↖ Ángulo Sup. Izq</span>
+                <span class="opt-value text-2xl sm:text-3xl font-bold text-white mt-0.5">-</span>
+            </button>
+            <button onclick="shootAtTarget(1)" id="opt-btn-1" disabled class="btn-sport bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border-2 border-slate-600 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center">
+                <span class="text-[10px] sm:text-xs text-emerald-400 font-semibold uppercase">↗ Ángulo Sup. Der</span>
+                <span class="opt-value text-2xl sm:text-3xl font-bold text-white mt-0.5">-</span>
+            </button>
+            <button onclick="shootAtTarget(2)" id="opt-btn-2" disabled class="btn-sport bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border-2 border-slate-600 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center">
+                <span class="text-[10px] sm:text-xs text-cyan-400 font-semibold uppercase">↙ Raso Izquierda</span>
+                <span class="opt-value text-2xl sm:text-3xl font-bold text-white mt-0.5">-</span>
+            </button>
+            <button onclick="shootAtTarget(3)" id="opt-btn-3" disabled class="btn-sport bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border-2 border-slate-600 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center">
+                <span class="text-[10px] sm:text-xs text-cyan-400 font-semibold uppercase">↘ Raso Derecha</span>
+                <span class="opt-value text-2xl sm:text-3xl font-bold text-white mt-0.5">-</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- PIE DE PÁGINA CON INSTRUCCIONES RÁPIDAS -->
+    <footer class="mt-3 text-center text-xs text-slate-400">
+        Consejo: Puedes hacer clic directamente sobre los blancos dentro de la portería o tocar los botones de abajo.
+    </footer>
+
+    <script>
+        /**
+         * CONFIGURACIÓN Y VARIABLES GLOBALES DEL JUEGO
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Estado principal del juego
+        let gameState = 'MENU'; // MENU, AIMING, SHOOTING, RESULT, GAMEOVER
+        let difficulty = 'easy';
+        let score = 0;
+        let streak = 0;
+        let lives = 3;
+        let currentQuestion = { text: '', answer: 0, options: [] };
+        let hoveredTarget = -1;
+
+        // Temporizador de disparo
+        let maxTime = 12; // segundos por tiro
+        let timeLeft = 12;
+        let lastFrameTime = 0;
+
+        // Efectos visuales (Partículas y Confeti)
+        let particles = [];
+        let crowdWave = 0;
+
+        // Geometría dinámica (calculada según tamaño del canvas)
+        let W = 900;
+        let H = 562;
+        let goalRect = { x: 0, y: 0, w: 0, h: 0 };
+        let targets = []; // 4 zonas de disparo en el arco
+
+        // Objeto Balón
+        let ball = {
+            x: 0, y: 0,
+            startX: 0, startY: 0,
+            targetX: 0, targetY: 0,
+            radius: 24,
+            scale: 1,
+            rotation: 0,
+            progress: 0,
+            isMoving: false,
+            curve: 0
+        };
+
+        // Objeto Arquero
+        let keeper = {
+            x: 0, y: 0,
+            startX: 0, startY: 0,
+            targetX: 0, targetY: 0,
+            width: 60,
+            height: 110,
+            diveAngle: 0,
+            targetAngle: 0,
+            state: 'IDLE' // IDLE, DIVING
+        };
+
+        // Sintetizadores de sonido con Tone.js
+        let audioInitialized = false;
+        let kickSynth, goalSynth, saveSynth, whistleSynth;
+
+        function initAudio() {
+            if (audioInitialized) return;
+            try {
+                Tone.start();
+                // Sonido de golpeo al balón
+                kickSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.05,
+                    octaves: 4,
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.1 }
+                }).toDestination();
+
+                // Fanfarria de Gol
+                goalSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.3, sustain: 0.2, release: 0.5 }
+                }).toDestination();
+
+                // Sonido de atajada / error
+                saveSynth = new Tone.Synth({
+                    oscillator: { type: 'sawtooth' },
+                    envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.2 }
+                }).toDestination();
+
+                // Silbato del árbitro
+                whistleSynth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.05, decay: 0.1, sustain: 0.3, release: 0.1 }
+                }).toDestination();
+
+                audioInitialized = true;
+            } catch (e) {
+                console.warn("Audio no disponible:", e);
+            }
+        }
+
+        function playSound(type) {
+            if (!audioInitialized) return;
+            const now = Tone.now();
+            if (type === 'kick') {
+                kickSynth.triggerAttackRelease('C2', '8n', now);
+            } else if (type === 'goal') {
+                goalSynth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '8n', now);
+                goalSynth.triggerAttackRelease(['E4', 'G4', 'C5', 'E5'], '4n', now + 0.15);
+            } else if (type === 'save') {
+                saveSynth.triggerAttackRelease('G2', '8n', now);
+                saveSynth.triggerAttackRelease('Eb2', '4n', now + 0.12);
+            } else if (type === 'whistle') {
+                whistleSynth.triggerAttackRelease('B5', '16n', now);
+                whistleSynth.triggerAttackRelease('B5', '8n', now + 0.12);
+            }
+        }
+
+        /**
+         * REDIMENSIONAMIENTO RESPONSIVO DEL CANVAS
+         */
+        function resizeCanvas() {
+            const container = document.getElementById('game-container');
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            W = canvas.width;
+            H = canvas.height;
+
+            // Calcular dimensiones proporcionales de la portería
+            const goalW = W * 0.56;
+            const goalH = H * 0.36;
+            goalRect = {
+                x: (W - goalW) / 2,
+                y: H * 0.25,
+                w: goalW,
+                h: goalH
+            };
+
+            // Posiciones de las 4 dianas (ángulos y esquinas bajas)
+            const padX = goalW * 0.15;
+            const padY = goalH * 0.24;
+            targets = [
+                { id: 0, x: goalRect.x + padX, y: goalRect.y + padY, r: Math.min(W, H) * 0.055 }, // Sup Izq
+                { id: 1, x: goalRect.x + goalW - padX, y: goalRect.y + padY, r: Math.min(W, H) * 0.055 }, // Sup Der
+                { id: 2, x: goalRect.x + padX, y: goalRect.y + goalH - padY, r: Math.min(W, H) * 0.055 }, // Inf Izq
+                { id: 3, x: goalRect.x + goalW - padX, y: goalRect.y + goalH - padY, r: Math.min(W, H) * 0.055 } // Inf Der
+            ];
+
+            if (!ball.isMoving) {
+                resetPositions();
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * REINICIAR POSICIONES DE BALÓN Y ARQUERO
+         */
+        function resetPositions() {
+            ball.startX = W * 0.5;
+            ball.startY = H * 0.86;
+            ball.x = ball.startX;
+            ball.y = ball.startY;
+            ball.radius = Math.max(16, W * 0.028);
+            ball.scale = 1;
+            ball.progress = 0;
+            ball.isMoving = false;
+
+            keeper.startX = W * 0.5;
+            keeper.startY = goalRect.y + goalRect.h * 0.68;
+            keeper.x = keeper.startX;
+            keeper.y = keeper.startY;
+            keeper.width = W * 0.065;
+            keeper.height = goalRect.h * 0.52;
+            keeper.diveAngle = 0;
+            keeper.targetAngle = 0;
+            keeper.state = 'IDLE';
+        }
+
+        /**
+         * SELECCIÓN DE DIFICULTAD Y GENERADOR DE PROBLEMAS MATEMÁTICOS
+         */
+        function setDifficulty(diff) {
+            difficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.className = 'diff-btn px-4 py-2 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border-2 border-slate-600 hover:bg-slate-700';
+            });
+            const activeBtn = document.getElementById(`diff-${diff}`);
+            if (diff === 'easy') {
+                activeBtn.className = 'diff-btn px-4 py-2 rounded-xl font-bold text-sm bg-emerald-600 text-white border-2 border-emerald-400';
+            } else if (diff === 'medium') {
+                activeBtn.className = 'diff-btn px-4 py-2 rounded-xl font-bold text-sm bg-amber-600 text-white border-2 border-amber-400';
+            } else {
+                activeBtn.className = 'diff-btn px-4 py-2 rounded-xl font-bold text-sm bg-rose-600 text-white border-2 border-rose-400';
+            }
+        }
+
+        function generateMathProblem() {
+            let a, b, c, ans, text;
+            const levelFactor = Math.floor(score / 3); // Aumenta levemente con goles
+
+            if (difficulty === 'easy') {
+                maxTime = 14;
+                const isAdd = Math.random() > 0.4;
+                if (isAdd) {
+                    a = Math.floor(Math.random() * (15 + levelFactor * 3)) + 2;
+                    b = Math.floor(Math.random() * (15 + levelFactor * 3)) + 2;
+                    ans = a + b;
+                    text = `${a} + ${b} = ?`;
+                } else {
+                    a = Math.floor(Math.random() * (20 + levelFactor * 3)) + 8;
+                    b = Math.floor(Math.random() * (a - 1)) + 1;
+                    ans = a - b;
+                    text = `${a} - ${b} = ?`;
+                }
+            } else if (difficulty === 'medium') {
+                maxTime = 12;
+                const type = Math.random();
+                if (type < 0.55) {
+                    // Multiplicación
+                    a = Math.floor(Math.random() * 9) + 2;
+                    b = Math.floor(Math.random() * 10) + 2;
+                    ans = a * b;
+                    text = `${a} × ${b} = ?`;
+                } else if (type < 0.8) {
+                    // División exacta
+                    b = Math.floor(Math.random() * 8) + 2;
+                    ans = Math.floor(Math.random() * 9) + 2;
+                    a = b * ans;
+                    text = `${a} ÷ ${b} = ?`;
+                } else {
+                    // Suma/Resta más grande
+                    a = Math.floor(Math.random() * 45) + 15;
+                    b = Math.floor(Math.random() * 35) + 10;
+                    ans = a + b;
+                    text = `${a} + ${b} = ?`;
+                }
+            } else {
+                // Difícil: Operaciones combinadas
+                maxTime = 11;
+                const type = Math.random();
+                if (type < 0.5) {
+                    a = Math.floor(Math.random() * 8) + 2;
+                    b = Math.floor(Math.random() * 8) + 2;
+                    c = Math.floor(Math.random() * 15) + 1;
+                    ans = (a * b) + c;
+                    text = `(${a} × ${b}) + ${c} = ?`;
+                } else {
+                    a = Math.floor(Math.random() * 9) + 3;
+                    b = Math.floor(Math.random() * 8) + 3;
+                    c = Math.floor(Math.random() * 10) + 1;
+                    ans = (a * b) - c;
+                    text = `(${a} × ${b}) - ${c} = ?`;
+                }
+            }
+
+            // Generar 3 distractores inteligentes y únicos
+            let optionsSet = new Set([ans]);
+            while (optionsSet.size < 4) {
+                let offset = (Math.floor(Math.random() * 7) + 1) * (Math.random() > 0.5 ? 1 : -1);
+                // A veces un error común de decena o unidad
+                if (Math.random() > 0.7) offset = (Math.random() > 0.5 ? 10 : -10);
+                let fake = ans + offset;
+                if (fake >= 0 && fake !== ans) {
+                    optionsSet.add(fake);
+                }
+            }
+
+            // Mezclar opciones
+            let optionsArray = Array.from(optionsSet);
+            for (let i = optionsArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [optionsArray[i], optionsArray[j]] = [optionsArray[j], optionsArray[i]];
+            }
+
+            currentQuestion = {
+                text: text,
+                answer: ans,
+                options: optionsArray
+            };
+
+            // Actualizar UI
+            document.getElementById('math-question').textContent = text;
+            optionsArray.forEach((val, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                btn.disabled = false;
+                btn.querySelector('.opt-value').textContent = val;
+            });
+
+            timeLeft = maxTime;
+        }
+
+        /**
+         * INICIO Y FLUJO DEL JUEGO
+         */
+        function startGame() {
+            initAudio();
+            score = 0;
+            streak = 0;
+            lives = 3;
+            updateHUD();
+
+            document.getElementById('menu-overlay').classList.add('hidden');
+            document.getElementById('feedback-overlay').classList.add('hidden');
+            
+            nextPenalty();
+        }
+
+        function nextPenalty() {
+            if (lives <= 0) {
+                endGame();
+                return;
+            }
+            resetPositions();
+            generateMathProblem();
+            gameState = 'AIMING';
+            playSound('whistle');
+        }
+
+        function updateHUD() {
+            document.getElementById('score-display').textContent = score;
+            document.getElementById('streak-display').textContent = `${streak} 🔥`;
+            document.getElementById('lives-display').textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+            
+            const diffNames = { easy: 'Modo Fácil', medium: 'Modo Medio', hard: 'Modo Pro' };
+            document.getElementById('level-badge').textContent = `${diffNames[difficulty]} • Tiro #${score + (3 - lives) + 1}`;
+        }
+
+        /**
+         * EJECUTAR EL DISPARO HACIA UNA DIANA (0, 1, 2, 3)
+         */
+        function shootAtTarget(targetIndex) {
+            if (gameState !== 'AIMING') return;
+
+            gameState = 'SHOOTING';
+            playSound('kick');
+
+            // Deshabilitar botones durante el vuelo del balón
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`opt-btn-${i}`).disabled = true;
+            }
+
+            const chosenTarget = targets[targetIndex];
+            const chosenValue = currentQuestion.options[targetIndex];
+            const isCorrect = (chosenValue === currentQuestion.answer);
+
+            // Configurar trayectoria del balón
+            ball.targetX = chosenTarget.x;
+            ball.targetY = chosenTarget.y;
+            ball.progress = 0;
+            ball.isMoving = true;
+            ball.curve = (targetIndex % 2 === 0 ? -1 : 1) * (W * 0.06); // Efecto comba
+
+            // Configurar reacción del arquero
+            keeper.state = 'DIVING';
+            if (isCorrect) {
+                // Si la respuesta es correcta, el arquero se tira hacia OTRO lado (¡GOLAZO!)
+                const wrongTargets = targets.filter((_, idx) => idx !== targetIndex);
+                const diveTo = wrongTargets[Math.floor(Math.random() * wrongTargets.length)];
+                keeper.targetX = diveTo.x;
+                keeper.targetY = diveTo.y;
+                keeper.targetAngle = (diveTo.x < W * 0.5) ? -1.1 : 1.1;
+            } else {
+                // Si la respuesta es incorrecta, el arquero adivina y vuela directo al balón (¡ATAJADA!)
+                keeper.targetX = chosenTarget.x;
+                keeper.targetY = chosenTarget.y;
+                keeper.targetAngle = (chosenTarget.x < W * 0.5) ? -1.15 : 1.15;
+            }
+
+            // Guardar resultado esperado para mostrarlo al llegar el balón
+            ball.willScore = isCorrect;
+        }
+
+        function handleTimeOut() {
+            if (gameState !== 'AIMING') return;
+            gameState = 'RESULT';
+            lives--;
+            streak = 0;
+            updateHUD();
+            playSound('save');
+
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`opt-btn-${i}`).disabled = true;
+            }
+
+            showFeedback(`¡TIEMPO AGOTADO! Era ${currentQuestion.answer}`, 'bg-amber-500 text-slate-950 border-white');
+            setTimeout(() => {
+                document.getElementById('feedback-overlay').classList.add('hidden');
+                nextPenalty();
+            }, 2000);
+        }
+
+        function showFeedback(text, colorClasses) {
+            const overlay = document.getElementById('feedback-overlay');
+            const badge = document.getElementById('feedback-text');
+            badge.textContent = text;
+            badge.className = `goal-banner px-6 sm:px-10 py-4 rounded-3xl text-2xl sm:text-5xl font-black uppercase tracking-wider shadow-2xl border-4 text-center ${colorClasses}`;
+            overlay.classList.remove('hidden');
+        }
+
+        function spawnConfetti(x, y) {
+            const colors = ['#facc15', '#4ade80', '#38bdf8', '#f43f5e', '#ffffff'];
+            for (let i = 0; i < 45; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: (Math.random() - 0.8) * 14,
+                    size: Math.random() * 8 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 1.0
+                });
+            }
+        }
+
+        function endGame() {
+            gameState = 'GAMEOVER';
+            const overlay = document.getElementById('menu-overlay');
+            document.getElementById('menu-title').textContent = '¡FIN DEL PARTIDO!';
+            document.getElementById('menu-subtitle').innerHTML = `
+                Anotaste <strong class="text-yellow-400 text-xl">${score} goles</strong> en esta tanda.<br>
+                ¿Listo para mejorar tu récord matemático?
+            `;
+            document.getElementById('start-btn').textContent = 'JUGAR REVANCHA';
+            overlay.classList.remove('hidden');
+        }
+
+        /**
+         * INTERACCIÓN CON EL CANVAS (CLIC / TOQUE DIRECTO EN LA PORTERÍA)
+         */
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (gameState !== 'AIMING') {
+                hoveredTarget = -1;
+                return;
+            }
+            const pos = getPointerPos(e);
+            hoveredTarget = -1;
+            targets.forEach((t, idx) => {
+                const dist = Math.hypot(pos.x - t.x, pos.y - t.y);
+                if (dist <= t.r * 1.35) {
+                    hoveredTarget = idx;
+                }
+            });
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (gameState !== 'AIMING') return;
+            const pos = getPointerPos(e);
+            targets.forEach((t, idx) => {
+                const dist = Math.hypot(pos.x - t.x, pos.y - t.y);
+                if (dist <= t.r * 1.45) {
+                    shootAtTarget(idx);
+                }
+            });
+        });
+
+        /**
+         * BUCLE DE ACTUALIZACIÓN Y DIBUJO (RENDERING)
+         */
+        function update(dt) {
+            crowdWave += dt * 3;
+
+            // Actualizar temporizador si está apuntando
+            if (gameState === 'AIMING') {
+                timeLeft -= dt;
+                const pct = Math.max(0, (timeLeft / maxTime) * 100);
+                const bar = document.getElementById('time-bar');
+                bar.style.width = `${pct}%`;
+
+                if (pct > 50) bar.style.backgroundColor = '#34d399';
+                else if (pct > 25) bar.style.backgroundColor = '#fbbf24';
+                else bar.style.backgroundColor = '#f43f5e';
+
+                if (timeLeft <= 0) {
+                    handleTimeOut();
+                }
+            }
+
+            // Animación del disparo y vuelo del arquero
+            if (gameState === 'SHOOTING' && ball.isMoving) {
+                ball.progress += dt * 2.1; // Velocidad del tiro (~0.47s de vuelo)
+                const t = Math.min(1, ball.progress);
+                // Easing suave
+                const ease = 1 - Math.pow(1 - t, 3);
+
+                // Curva parabólica de comba
+                const curveOffset = Math.sin(t * Math.PI) * ball.curve;
+                ball.x = ball.startX + (ball.targetX - ball.startX) * ease + curveOffset;
+                ball.y = ball.startY + (ball.targetY - ball.startY) * ease - Math.sin(t * Math.PI) * (H * 0.08);
+                ball.scale = 1 - ease * 0.42; // Perspectiva de profundidad
+                ball.rotation += dt * 18;
+
+                // Movimiento del arquero
+                keeper.x = keeper.startX + (keeper.targetX - keeper.startX) * ease;
+                keeper.y = keeper.startY + (keeper.targetY - keeper.startY) * ease;
+                keeper.diveAngle = keeper.targetAngle * ease;
+
+                // Llegada a la línea de gol
+                if (t >= 1) {
+                    ball.isMoving = false;
+                    gameState = 'RESULT';
+
+                    if (ball.willScore) {
+                        score++;
+                        streak++;
+                        playSound('goal');
+                        spawnConfetti(ball.x, ball.y);
+                        showFeedback('¡GOOOOLAZO! ⚽🎉', 'bg-emerald-500 text-slate-950 border-white');
+                    } else {
+                        lives--;
+                        streak = 0;
+                        playSound('save');
+                        showFeedback(`¡ATAJADA! Era ${currentQuestion.answer}`, 'bg-rose-600 text-white border-rose-200');
+                    }
+
+                    updateHUD();
+
+                    setTimeout(() => {
+                        document.getElementById('feedback-overlay').classList.add('hidden');
+                        nextPenalty();
+                    }, 1850);
+                }
+            } else if (gameState === 'AIMING') {
+                // Balanceo sutil del arquero esperando el tiro
+                keeper.x = keeper.startX + Math.sin(crowdWave * 1.5) * (goalRect.w * 0.08);
+            }
+
+            // Actualizar partículas de confeti
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.35; // gravedad
+                p.life -= dt * 1.1;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawStadium() {
+            // 1. Cielo nocturno / Estadio
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+            skyGrad.addColorStop(0, '#090d16');
+            skyGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, H * 0.45);
+
+            // Reflectores del estadio
+            drawSpotlight(W * 0.15, H * 0.08);
+            drawSpotlight(W * 0.85, H * 0.08);
+
+            // Tribuna con público animado
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, H * 0.22, W, H * 0.23);
+            
+            const rows = 4;
+            const cols = 38;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const px = (W / cols) * c + (r % 2) * 8;
+                    const waveOffset = (gameState === 'RESULT' && ball.willScore) ? Math.sin(crowdWave * 3 + c) * 5 : Math.sin(crowdWave + c * 0.5) * 1.5;
+                    const py = H * 0.25 + r * 14 + waveOffset;
+                    ctx.fillStyle = (c + r) % 3 === 0 ? '#10b981' : ((c + r) % 2 === 0 ? '#3b82f6' : '#64748b');
+                    ctx.beginPath();
+                    ctx.arc(px, py, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Valla publicitaria
+            ctx.fillStyle = '#064e3b';
+            ctx.fillRect(0, H * 0.41, W, H * 0.04);
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(0, H * 0.41, W, H * 0.04);
+
+            // 2. Césped con franjas de corte en perspectiva
+            const grassY = H * 0.45;
+            const grassH = H - grassY;
+            const stripes = 7;
+            const stripeH = grassH / stripes;
+
+            for (let i = 0; i < stripes; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#16a34a' : '#15803d';
+                ctx.fillRect(0, grassY + i * stripeH, W, stripeH + 1);
+            }
+
+            // Líneas blancas del área grande y punto penal
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.lineWidth = 4;
+
+            // Línea de fondo
+            ctx.beginPath();
+            ctx.moveTo(0, grassY + 6);
+            ctx.lineTo(W, grassY + 6);
+            ctx.stroke();
+
+            // Área chica en perspectiva
+            ctx.beginPath();
+            ctx.moveTo(goalRect.x - W * 0.06, grassY + 6);
+            ctx.lineTo(goalRect.x - W * 0.12, grassY + H * 0.16);
+            ctx.lineTo(goalRect.x + goalRect.w + W * 0.12, grassY + H * 0.16);
+            ctx.lineTo(goalRect.x + goalRect.w + W * 0.06, grassY + 6);
+            ctx.stroke();
+
+            // Punto de penal
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(W * 0.5, H * 0.87, 14, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawSpotlight(x, y) {
+            const grad = ctx.createRadialGradient(x, y, 5, x, y, W * 0.25);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+            grad.addColorStop(0.2, 'rgba(255, 255, 255, 0.2)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, W * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawGoal() {
+            const { x, y, w, h } = goalRect;
+
+            // Fondo de la red (sombra interior)
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.fillRect(x, y, w, h);
+
+            // Malla de la red
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+            ctx.lineWidth = 1.5;
+            const step = 18;
+            ctx.beginPath();
+            for (let gx = x; gx <= x + w; gx += step) {
+                ctx.moveTo(gx, y);
+                ctx.lineTo(gx, y + h);
+            }
+            for (let gy = y; gy <= y + h; gy += step) {
+                ctx.moveTo(x, gy);
+                ctx.lineTo(x + w, gy);
+            }
+            ctx.stroke();
+
+            // Postes y travesaño (blanco brillante con sombra)
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(8, W * 0.012);
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x, y + h);
+            ctx.lineTo(x, y);
+            ctx.lineTo(x + w, y);
+            ctx.lineTo(x + w, y + h);
+            ctx.stroke();
+        }
+
+        function drawTargets() {
+            if (gameState !== 'AIMING' && gameState !== 'SHOOTING') return;
+
+            targets.forEach((t, idx) => {
+                const isHovered = (hoveredTarget === idx && gameState === 'AIMING');
+                const radius = isHovered ? t.r * 1.15 : t.r;
+
+                // Círculo exterior pulsante
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = isHovered ? 'rgba(250, 204, 21, 0.95)' : 'rgba(15, 23, 42, 0.85)';
+                ctx.fill();
+
+                ctx.lineWidth = isHovered ? 4 : 3;
+                ctx.strokeStyle = isHovered ? '#ffffff' : '#34d399';
+                ctx.stroke();
+
+                // Número de respuesta dentro de la diana
+                ctx.fillStyle = isHovered ? '#0f172a' : '#ffffff';
+                ctx.font = `bold ${Math.round(radius * 0.85)}px Fredoka, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const val = currentQuestion.options[idx] !== undefined ? currentQuestion.options[idx] : '';
+                ctx.fillText(val, t.x, t.y + 2);
+                ctx.restore();
+            });
+        }
+
+        function drawKeeper() {
+            ctx.save();
+            ctx.translate(keeper.x, keeper.y);
+            ctx.rotate(keeper.diveAngle);
+
+            const kw = keeper.width;
+            const kh = keeper.height;
+
+            // Sombra en el suelo
+            if (keeper.state === 'IDLE') {
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(0, kh * 0.5, kw * 0.6, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Piernas / Short
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-kw * 0.28, kh * 0.1, kw * 0.22, kh * 0.38);
+            ctx.fillRect(kw * 0.06, kh * 0.1, kw * 0.22, kh * 0.38);
+
+            // Camiseta del arquero (Naranja neón)
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.roundRect(-kw * 0.38, -kh * 0.25, kw * 0.76, kh * 0.4, 8);
+            ctx.fill();
+
+            // Brazos extendidos con guantes
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = kw * 0.18;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-kw * 0.35, -kh * 0.15);
+            ctx.lineTo(-kw * 0.75, -kh * 0.35);
+            ctx.moveTo(kw * 0.35, -kh * 0.15);
+            ctx.lineTo(kw * 0.75, -kh * 0.35);
+            ctx.stroke();
+
+            // Guantes blancos
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-kw * 0.78, -kh * 0.37, kw * 0.14, 0, Math.PI * 2);
+            ctx.arc(kw * 0.78, -kh * 0.37, kw * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cabeza
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(0, -kh * 0.38, kw * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pelo
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(0, -kh * 0.42, kw * 0.22, Math.PI, 0);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawBall() {
+            const r = ball.radius * ball.scale;
+
+            // Sombra del balón en el césped
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(ball.x, ball.y + r * 0.85, r * 0.9, r * 0.35, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cuerpo del balón
+            ctx.save();
+            ctx.translate(ball.x, ball.y);
+            ctx.rotate(ball.rotation);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#1e293b';
+            ctx.stroke();
+
+            // Pentágonos clásicos del balón
+            ctx.fillStyle = '#0f172a';
+            for (let i = 0; i < 5; i++) {
+                const ang = (i * Math.PI * 2) / 5;
+                const px = Math.cos(ang) * (r * 0.52);
+                const py = Math.sin(ang) * (r * 0.52);
+                ctx.beginPath();
+                ctx.arc(px, py, r * 0.24, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const dt = Math.min(0.1, (timestamp - lastFrameTime) / 1000);
+            lastFrameTime = timestamp;
+
+            update(dt);
+
+            ctx.clearRect(0, 0, W, H);
+            drawStadium();
+            drawGoal();
+            drawTargets();
+            drawKeeper();
+            drawBall();
+            drawParticles();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Inicialización al cargar la página
+        window.onload = function() {
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
